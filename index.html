@@ -207,8 +207,27 @@ function showResult(r,extraHtml,interp){
   <h3>4. 吉凶判斷與建議</h3><p>${interp.judge}</p>
   <h3>5. 應期提示</h3><p>${interp.timing}</p>
   <h3>6. 一句總結</h3><p><strong>${interp.summary}</strong></p>
+  <div class="row" style="margin-top:14px"><button id="copyAi">複製給 AI 解析</button></div>
+  <textarea id="copyFallback" style="display:none;margin-top:10px" rows="10" readonly></textarea>
   <p class="note">已存入下方紀錄，請日後回報應驗與否，對照原卦檢討。</p>`;
   $('result').innerHTML=html;$('result').style.display='';
+  const copyText=buildAiCopyText(r,{category:cat,question:q,gender:$('gender').value,
+    datetime:new Date().toLocaleString('zh-TW',{hour12:false}),
+    monthBranch:$('monthBranch').value,dayStem:$('dayStem').value,dayBranch:$('dayBranch').value,
+    useGod:r.system==='金錢卦'?useGodFor(cat,$('gender').value):null,interp});
+  $('copyAi').onclick=async()=>{
+    const btn=$('copyAi');
+    try{
+      if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(copyText);}
+      else throw new Error('clipboard unavailable');
+      btn.textContent='已複製';setTimeout(()=>btn.textContent='複製給 AI 解析',2000);
+    }catch(e){
+      const ta=$('copyFallback');ta.value=copyText;ta.style.display='';ta.focus();ta.select();
+      let ok=false;try{ok=document.execCommand('copy');}catch(_){}
+      btn.textContent=ok?'已複製':'請手動複製下方文字';
+      setTimeout(()=>btn.textContent='複製給 AI 解析',2500);
+    }
+  };
   $('result').scrollIntoView({behavior:'smooth'});
   saveRecord({time:new Date().toISOString(),system:r.system,category:cat,question:q,
     hex:r.hex.name,changed:r.changed.name,summary:interp.summary,calc:r.calc,verdict:''});

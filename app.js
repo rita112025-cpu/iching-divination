@@ -237,4 +237,62 @@ function useGodFor(category,gender){
   if(category==='感情婚姻') return gender==='女'?'官鬼':'妻財';
   return USE_GOD[category]||null;
 }
-if(typeof module!=='undefined') module.exports={TRIGRAMS,HEXAGRAMS,hexByLines,linesOf,palaceInfo,meihuaFromNumbers,meihuaFromTime,timeCasting,coinCasting,dayGanzhi,monthBranch,voidBranches,useGodFor,strength,GEN,CTRL};
+/* ===== 複製給 AI 解析：結構化文字（不含個人資料、拜請文） ===== */
+const YAO_NAMES=['初爻','二爻','三爻','四爻','五爻','上爻'];
+function hexText(h,moving){
+  const rows=[];
+  for(let i=5;i>=0;i--) rows.push(`${YAO_NAMES[i]} ${h.lines[i]?'⚊ 陽':'⚋ 陰'}${moving&&moving.includes(i+1)?'（動）':''}`);
+  return `${h.name}（第 ${h.number} 卦，上${h.upper}下${h.lower}）\n${rows.join('\n')}`;
+}
+function buildAiCopyText(r,opts){
+  const o=opts||{}, interp=o.interp||{};
+  const L=[];
+  L.push(`請用「${r.system}」這一套系統解析以下卦象，不要混用其他占卜系統。`);
+  L.push('請依該系統規則分析用神或體用的旺衰、生剋與動爻變化，給出吉凶判斷、趨吉避凶建議與應期推估，並標示這是象徵性詮釋、非事實或預測。重大醫療、投資、法律決定請提醒另尋專業意見。');
+  L.push('');
+  L.push(`【系統】${r.system}`);
+  L.push(`【問事類別】${o.category||''}`);
+  if(o.question) L.push(`【所問之事】${o.question}`);
+  if(o.category==='感情婚姻'&&o.gender) L.push(`【問卦者性別（定用神）】${o.gender}`);
+  if(o.datetime) L.push(`【起卦時間】${o.datetime}`);
+  if(r.system==='金錢卦'){
+    L.push(`【月建】${o.monthBranch||''}月　【日干支】${o.dayStem||''}${o.dayBranch||''}　【旬空】${(r.voids||[]).join('')}`);
+  }else if(o.monthBranch){
+    L.push(`【月建（卦氣參考）】${o.monthBranch}月`);
+  }
+  L.push(`【起卦過程】${r.calc}`);
+  L.push('');
+  L.push('【本卦】'); L.push(hexText(r.hex,r.moving));
+  if(r.mutual){ L.push(''); L.push('【互卦】'); L.push(hexText(r.mutual,[])); }
+  L.push(''); L.push('【變卦】'); L.push(hexText(r.changed,[]));
+  L.push(`【動爻】${r.moving&&r.moving.length?r.moving.map(p=>YAO_NAMES[p-1]).join('、'):'無動爻（靜卦）'}`);
+  if(r.system==='金錢卦'&&r.rows){
+    L.push('');
+    L.push(`【裝卦】${r.palace.palace}宮${r.palace.stage}，世爻${YAO_NAMES[r.palace.shi-1]}、應爻${YAO_NAMES[r.palace.ying-1]}，旬空${r.voids.join('')}`);
+    L.push('爻位｜爻象｜六神｜六親｜干支｜五行｜旺衰｜標記｜變爻');
+    for(const x of [...r.rows].reverse()){
+      const marks=[x.isShi?'世':'',x.isYing?'應':'',x.moving?'動':'',x.void?'旬空':'',x.monthBreak?'月破':'',x.dayClash?'日沖':''].filter(Boolean).join(' ');
+      L.push(`${YAO_NAMES[x.pos-1]}｜${x.yang?'⚊':'⚋'}｜${x.spirit}｜${x.relative}｜${x.stem}${x.branch}｜${x.element}｜${x.strength}｜${marks||'—'}｜${x.changedTo?x.changedTo.relative+x.changedTo.stem+x.changedTo.branch+'（'+x.changedTo.element+'）':'—'}`);
+    }
+    if(r.hidden&&r.hidden.length)
+      L.push(`伏神：${r.hidden.map(h=>`${h.relative}${h.stem}${h.branch}（${h.element}，伏於${YAO_NAMES[h.underPos-1]}下）`).join('、')}`);
+    const rel=o.useGod||useGodFor(o.category,o.gender);
+    if(rel) L.push(`【用神】${rel}`);
+  }else{
+    const movingPos=r.moving[0];
+    const bodyIsUpper=movingPos<=3;
+    const body=bodyIsUpper?r.upper:r.lower, use=bodyIsUpper?r.lower:r.upper;
+    const bEl=TRIGRAMS[body].element,uEl=TRIGRAMS[use].element;
+    const rel=bEl===uEl?'體用比和':GEN[uEl]===bEl?'用生體':GEN[bEl]===uEl?'體生用':CTRL[bEl]===uEl?'體剋用':'用剋體';
+    L.push('');
+    L.push(`【體用】動爻在${movingPos<=3?'下':'上'}卦；體卦${body}（${bEl}${o.monthBranch?'，卦氣'+strength(bEl,o.monthBranch):''}）、用卦${use}（${uEl}），${rel}。互卦${r.mutual.name}看過程，變卦${r.changed.name}看結果。`);
+  }
+  if(interp.analysis){ L.push(''); L.push(`【軟體初步分析】${interp.analysis}`); }
+  if(interp.judge) L.push(`【軟體初步判讀】${interp.judge}`);
+  if(interp.timing) L.push(`【軟體應期推估】${interp.timing}`);
+  if(interp.summary) L.push(`【軟體一句總結】${interp.summary}`);
+  L.push('');
+  L.push('請在此基礎上深入解析，不要只重述軟體判讀；指出關鍵爻位與生剋關係，給現代白話建議，不要用恐嚇字眼。');
+  return L.join('\n');
+}
+if(typeof module!=='undefined') module.exports={TRIGRAMS,HEXAGRAMS,hexByLines,linesOf,palaceInfo,meihuaFromNumbers,meihuaFromTime,timeCasting,coinCasting,dayGanzhi,monthBranch,voidBranches,useGodFor,strength,GEN,CTRL,buildAiCopyText};
