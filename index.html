@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>易經占卜｜金錢卦・梅花易數・時間取卦</title>
+<style>
+:root{--bg:#141210;--card:#1f1b17;--ink:#ece5d8;--muted:#a89c88;--accent:#c9a227;--line:#3a332a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Serif TC","Songti TC",serif;line-height:1.7}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;letter-spacing:.2em;text-align:center;margin:18px 0 4px}
+.sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
+label{display:block;margin:10px 0 4px;color:var(--muted);font-size:14px}
+input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#171410;color:var(--ink);font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+button{background:var(--accent);color:#1a1608;border:0;border-radius:8px;padding:11px 18px;font-size:16px;cursor:pointer;font-family:inherit}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{flex:1;background:#2a241d;color:var(--muted)}
+.tabs button.on{background:var(--accent);color:#1a1608}
+.hex{font-size:22px;letter-spacing:.1em}
+.yao{font-family:monospace;font-size:20px;letter-spacing:.3em}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center}
+.tag{color:var(--accent);font-size:13px}
+.note{color:var(--muted);font-size:13px}
+h2{font-size:19px;color:var(--accent)}h3{font-size:16px;margin:16px 0 4px}
+.rec{border-bottom:1px solid var(--line);padding:10px 0}
+.coinrow{display:flex;gap:8px;align-items:center;margin:6px 0}.coinrow span{width:56px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>易 經 占 卜</h1>
+<div class="sub">金錢卦（六爻納甲）・梅花易數・時間取卦 — 三套分開，不混用<br>
+<span class="tag">象徵性詮釋，非事實或預測；判讀由卦象規則產生，無 AI 即時生成。占卜為文化參考，重大醫療、投資、法律決定請另尋專業意見。</span></div>
+
+<div class="card">
+<label>問事類別</label>
+<select id="category">
+<option>工作</option><option>感情婚姻</option><option>身體健康</option><option>財運運勢</option>
+<option>考試求學</option><option>投資</option><option>家宅</option><option>社會</option><option>失物</option><option>其他</option>
+</select>
+<label>所問之事</label>
+<input id="question" placeholder="例如：年後要不要換部門">
+<div id="genderRow" style="display:none"><label>感情婚姻用神需分男女</label>
+<select id="gender"><option>女</option><option>男</option></select></div>
+</div>
+
+<div class="card">
+<div class="tabs">
+<button data-sys="coin" class="on">金錢卦</button>
+<button data-sys="meihua">梅花易數</button>
+<button data-sys="time">時間取卦</button>
+</div>
+
+<section id="panel-coin">
+<div class="row">
+<div><label>月建（可修正）</label><select id="monthBranch"></select></div>
+<div><label>日干（可修正）</label><select id="dayStem"></select></div>
+<div><label>日支（可修正）</label><select id="dayBranch"></select></div>
+</div>
+<p class="note" id="ganzhiNote"></p>
+<div id="coinRows"></div>
+<div class="row" style="margin-top:12px">
+<button class="ghost" id="toss">代擲六爻</button>
+<button id="castCoin">裝卦解卦</button>
+</div>
+</section>
+
+<section id="panel-meihua" style="display:none">
+<label>起卦方式</label>
+<select id="meihuaMode"><option value="num3">數字起卦（三數）</option><option value="num2">數字起卦（兩數）</option><option value="time">時間起卦（農曆）</option><option value="rand">隨機起卦</option></select>
+<div class="row" id="meihuaNums">
+<div><label>第一數（上卦）</label><input id="n1" type="number" inputmode="numeric"></div>
+<div><label>第二數（下卦）</label><input id="n2" type="number" inputmode="numeric"></div>
+<div id="n3wrap"><label>第三數（動爻）</label><input id="n3" type="number" inputmode="numeric"></div>
+</div>
+<button id="castMeihua" style="margin-top:12px">起卦解卦</button>
+</section>
+
+<section id="panel-time" style="display:none">
+<p class="note">以按下按鈕當下的點、分、秒起卦（24 小時制）：點為上卦、分為下卦、點＋分＋秒取變爻。</p>
+<button id="castTime">以現在時間起卦</button>
+</section>
+</div>
+
+<div class="card" id="result" style="display:none"></div>
+
+<div class="card">
+<h2>拜請文（可選）</h2>
+<div class="row">
+<div><label>神明</label><input id="pDeity" placeholder="例如：關聖帝君"></div>
+<div><label>姓名</label><input id="pName"></div>
+</div>
+<div class="row">
+<div><label>生辰</label><input id="pBirth" placeholder="自行填寫，不會上傳"></div>
+<div><label>現居地</label><input id="pPlace"></div>
+</div>
+<button class="ghost" id="makePrayer" style="margin-top:12px">產生拜請文</button>
+<p id="prayerOut" style="white-space:pre-wrap"></p>
+<p class="note">拜請文只在本機產生，不儲存、不上傳。</p>
+</div>
+
+<div class="card">
+<h2>占卜紀錄</h2>
+<p class="note">紀錄存在此瀏覽器（localStorage），日後可回報應驗與否，對照原卦檢討。</p>
+<div id="records"></div>
+</div>
+</main>
+<script src="app.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let sys='coin';
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  sys=b.dataset.sys;
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['coin','meihua','time'].forEach(s=>$('panel-'+s).style.display=s===sys?'':'none');
+});
+$('category').onchange=()=>$('genderRow').style.display=$('category').value==='感情婚姻'?'':'none';
+/* 月建日干支預設 */
+const now=new Date(), dg=dayGanzhi(now), mb=monthBranch(now);
+for(const b of BRANCHES){$('monthBranch').add(new Option(b+'月',b));$('dayBranch').add(new Option(b,b));}
+for(const s of STEMS)$('dayStem').add(new Option(s,s));
+$('monthBranch').value=mb;$('dayStem').value=dg.stem;$('dayBranch').value=dg.branch;
+$('ganzhiNote').textContent=`今日自動計算：月建 ${mb}、日干支 ${dg.stem}${dg.branch}（月建依節氣近似，請核對農民曆後修正）。`;
+/* 金錢卦爻位 */
+const coinVals=[7,7,7,7,7,7];
+const coinOpts=[[9,'三正・老陽（動）'],[7,'一正兩反・少陽'],[8,'兩正一反・少陰'],[6,'三反・老陰（動）']];
+const yaoNames=['初爻','二爻','三爻','四爻','五爻','上爻'];
+$('coinRows').innerHTML=yaoNames.map((n,i)=>`<div class="coinrow"><span>${n}</span><select id="coin${i}">${
+  coinOpts.map(([v,t])=>`<option value="${v}"${v===7?' selected':''}>${t}</option>`).join('')}</select></div>`).join('');
+$('toss').onclick=()=>{for(let i=0;i<6;i++){let heads=0;for(let c=0;c<3;c++)if(Math.random()<.5)heads++;
+  $('coin'+i).value=[6,8,7,9][heads];}};
+$('meihuaMode').onchange=e=>{
+  $('meihuaNums').style.display=(e.target.value==='num2'||e.target.value==='num3')?'':'none';
+  $('n3wrap').style.display=e.target.value==='num3'?'':'none';};
+function yaoLine(yang,moving){return (yang?'⚊':'⚋')+(moving?' ○':'');}
+function hexBlock(h,moving){
+  let rows='';
+  for(let i=5;i>=0;i--)rows+=`<div class="yao">${yaoLine(h.lines[i]===1,moving&&moving.includes(i+1))}</div>`;
+  return `<div class="hex">${h.name}（第 ${h.number} 卦）</div>${rows}<div class="note">上${h.upper}（${TRIGRAMS[h.upper].nature}）下${h.lower}（${TRIGRAMS[h.lower].nature}）</div>`;
+}
+const REL_MEAN={'妻財':'財物、收入與所求之利','官鬼':'事業、職位、壓力與病症','父母':'文書、學業、長輩與庇護','子孫':'解憂、成果與後輩','兄弟':'同輩、競爭與分奪'};
+function relScore(rows,rel){
+  const list=rows.filter(r=>r.relative===rel);
+  if(!list.length)return null;
+  let score=0;const notes=[];
+  for(const r of list){
+    if(r.strength==='旺'||r.strength==='相'){score+=2;notes.push(`${r.pos}爻${rel}${r.stem}${r.branch}得月令（${r.strength}）`);}
+    else{score-=1;notes.push(`${r.pos}爻${rel}${r.stem}${r.branch}月令${r.strength}`);}
+    if(r.moving){score+=1;notes.push(`${r.pos}爻發動`);}
+    if(r.void){score-=1;notes.push(`${r.pos}爻旬空`);}
+    if(r.monthBreak){score-=2;notes.push(`${r.pos}爻月破`);}
+    if(r.dayClash){score-=1;notes.push(`${r.pos}爻日沖`);}
+  }
+  return {score,notes};
+}
+function interpretCoin(r,category,gender){
+  const rel=useGodFor(category,gender);
+  let analysis='',judge='',summary='';
+  if(rel){
+    const s=relScore(r.rows,rel);
+    if(s){analysis=`用神取${rel}（${REL_MEAN[rel]}）：${s.notes.join('；')}。`;
+      judge=s.score>=2?'用神有力，象徵所問之事有著力點，宜把握時機推進，同時留意動爻帶來的變化。':
+        s.score>=0?'用神平平，象徵事情可成但需費力經營，宜先補強條件再推進。':
+        '用神受制，象徵目前阻力較大，宜先處理卡點、等待時機，不宜硬推。';
+      summary=`${r.hex.name}之${r.changed.name}：用神${rel}${s.score>=2?'有力':s.score>=0?'平平':'受制'}，${s.score>=0?'可謀而後動':'宜守待時'}。`;
+    }else{
+      const hid=r.hidden.find(h=>h.relative===rel);
+      analysis=`用神${rel}不現於卦中${hid?`，伏於${hid.underPos}爻之下（伏神${hid.stem}${hid.branch}${hid.element}）`:''}，象徵所求之事尚未浮現，需待引動。`;
+      judge='用神伏藏，宜先探明情況、創造條件，待時機浮現再行動。';
+      summary=`${r.hex.name}之${r.changed.name}：用神伏藏，先探後動。`;
+    }
+  }else{
+    const shi=r.rows[r.palace.shi-1];
+    analysis=`世爻${shi.relative}${shi.stem}${shi.branch}（${shi.strength}），應爻主對方與環境。`;
+    judge=r.hex.meaning;summary=`${r.hex.name}之${r.changed.name}：${r.hex.meaning}`;
+  }
+  const timing='應期推估：待用神旺相之月（生扶用神五行之月令）或沖空填實之時，事情較易有進展。此為象徵推估。';
+  return {analysis,judge,timing,summary};
+}
+function interpretMeihua(r,category){
+  const movingPos=r.moving[0];
+  const bodyIsUpper=movingPos<=3;
+  const body=bodyIsUpper?r.upper:r.lower, use=bodyIsUpper?r.lower:r.upper;
+  const bEl=TRIGRAMS[body].element,uEl=TRIGRAMS[use].element;
+  const mbNow=monthBranch(new Date());
+  const rel=bEl===uEl?'體用比和':GEN[uEl]===bEl?'用生體':GEN[bEl]===uEl?'體生用':CTRL[bEl]===uEl?'體剋用':'用剋體';
+  const relText={'體用比和':'體用同氣，象徵雙方節奏相合，事情順勢可成。','用生體':'環境生扶你，象徵有助力，宜把握機會。',
+    '體生用':'你付出較多，象徵耗力經營，宜量力而為、注意回收。','體剋用':'你能主導局面，象徵可主動推進，但忌過度用強。',
+    '用剋體':'環境壓力較大，象徵阻力明顯，宜守勢、尋求助力或換方法。'}[rel];
+  const analysis=`動爻在${movingPos<=3?'下':'上'}卦，體卦${body}（${bEl}，卦氣${strength(bEl,mbNow)}）、用卦${use}（${uEl}），${rel}。互卦${r.mutual.name}看過程，變卦${r.changed.name}看結果走向。`;
+  const judge=`${r.hex.meaning}${relText}`;
+  const timing=`應期推估：體卦${body}屬${bEl}，待${bEl}旺相之時（生扶${bEl}的月令）較易有進展。此為象徵推估。`;
+  const summary=`${r.hex.name}之${r.changed.name}：${rel}，${rel==='用剋體'?'宜守待時':'可謀而後動'}。`;
+  return {analysis,judge,timing,summary};
+}
+function showResult(r,extraHtml,interp){
+  const q=$('question').value.trim(),cat=$('category').value;
+  const html=`<h2>${r.system}・${cat}${q?'：'+q:''}</h2>
+  <p class="tag">象徵性詮釋，非事實或預測。判讀由卦象規則產生，無 AI 即時生成。</p>
+  <h3>1. 起卦方式與計算</h3><p>${r.calc}</p>
+  <h3>2. 本卦與變卦</h3><div class="row"><div>${hexBlock(r.hex,r.moving)}</div>
+  <div>${hexBlock(r.changed,[])}</div>${r.mutual?`<div><div class="note">互卦</div>${hexBlock(r.mutual,[])}</div>`:''}</div>
+  ${extraHtml||''}
+  <h3>3. ${r.system==='金錢卦'?'用神分析':'體用分析'}</h3><p>${interp.analysis}</p>
+  <h3>4. 吉凶判斷與建議</h3><p>${interp.judge}</p>
+  <h3>5. 應期提示</h3><p>${interp.timing}</p>
+  <h3>6. 一句總結</h3><p><strong>${interp.summary}</strong></p>
+  <p class="note">已存入下方紀錄，請日後回報應驗與否，對照原卦檢討。</p>`;
+  $('result').innerHTML=html;$('result').style.display='';
+  $('result').scrollIntoView({behavior:'smooth'});
+  saveRecord({time:new Date().toISOString(),system:r.system,category:cat,question:q,
+    hex:r.hex.name,changed:r.changed.name,summary:interp.summary,calc:r.calc,verdict:''});
+}
+$('castCoin').onclick=()=>{
+  const vals=[0,1,2,3,4,5].map(i=>parseInt($('coin'+i).value,10));
+  const r=coinCasting(vals,{monthBranch:$('monthBranch').value,dayStem:$('dayStem').value,dayBranch:$('dayBranch').value});
+  const rowsHtml=`<h3>裝卦（${r.palace.palace}宮${r.palace.stage}，世${r.palace.shi}應${r.palace.ying}，旬空${r.voids.join('')}）</h3>
+  <table><tr><th>爻位</th><th>六神</th><th>六親</th><th>干支</th><th>五行</th><th>旺衰</th><th>標記</th><th>變爻</th></tr>${
+  [...r.rows].reverse().map(x=>`<tr><td>${yaoNames[x.pos-1]} ${x.yang?'⚊':'⚋'}</td><td>${x.spirit}</td><td>${x.relative}</td>
+  <td>${x.stem}${x.branch}</td><td>${x.element}</td><td>${x.strength}</td>
+  <td>${[x.isShi?'世':'',x.isYing?'應':'',x.moving?'動':'',x.void?'旬空':'',x.monthBreak?'月破':'',x.dayClash?'日沖':''].filter(Boolean).join(' ')}</td>
+  <td>${x.changedTo?x.changedTo.relative+x.changedTo.stem+x.changedTo.branch:''}</td></tr>`).join('')}</table>
+  ${r.hidden.length?`<p class="note">伏神：${r.hidden.map(h=>`${h.relative}${h.stem}${h.branch}（伏於${h.underPos}爻下）`).join('、')}</p>`:''}`;
+  showResult(r,rowsHtml,interpretCoin(r,$('category').value,$('gender').value));
+};
+$('castMeihua').onclick=()=>{
+  const mode=$('meihuaMode').value;let r;
+  try{
+    if(mode==='time')r=meihuaFromTime(new Date());
+    else if(mode==='rand')r=meihuaFromNumbers([1+Math.floor(Math.random()*100),1+Math.floor(Math.random()*100),1+Math.floor(Math.random()*100)]);
+    else{
+      const nums=[$('n1').value,$('n2').value].map(Number);
+      if(mode==='num3')nums.push(Number($('n3').value));
+      if(nums.some(n=>!Number.isFinite(n)||n===0)){alert('請填入數字');return;}
+      r=meihuaFromNumbers(nums);
+    }
+  }catch(e){alert(e.message);return;}
+  showResult(r,'',interpretMeihua(r,$('category').value));
+};
+$('castTime').onclick=()=>{const r=timeCasting(new Date());showResult(r,'',interpretMeihua(r,$('category').value));};
+$('makePrayer').onclick=()=>{
+  const d=$('pDeity').value||'神明',n=$('pName').value||'弟子',b=$('pBirth').value,p=$('pPlace').value,q=$('question').value;
+  $('prayerOut').textContent=`弟子${n}${b?'，生辰'+b:''}${p?'，現居'+p:''}，虔誠拜請${d}作主。\n今有${$('category').value}之事${q?'「'+q+'」':''}，心有疑惑，懇請賜卦指點迷津，吉凶禍福，望明示。\n弟子誠心領受，趨吉避凶，感恩。`;
+};
+/* 紀錄 */
+function loadRecords(){try{return JSON.parse(localStorage.getItem('iching-records')||'[]');}catch(e){return[];}}
+function saveRecord(rec){const a=loadRecords();a.unshift(rec);localStorage.setItem('iching-records',JSON.stringify(a));renderRecords();}
+function renderRecords(){
+  const a=loadRecords();
+  $('records').innerHTML=a.length?a.map((r,i)=>`<div class="rec">
+    <div><strong>${r.hex} → ${r.changed}</strong> <span class="tag">${r.system}・${r.category}</span></div>
+    <div class="note">${new Date(r.time).toLocaleString('zh-TW')}${r.question?'・'+r.question:''}</div>
+    <div>${r.summary}</div>
+    <div class="row" style="margin-top:6px"><select id="verdict${i}">
+      ${['','應驗','部分應驗','未應驗'].map(v=>`<option value="${v}"${r.verdict===v?' selected':''}>${v||'回報應驗與否'}</option>`).join('')}
+    </select><button class="ghost" onclick="saveVerdict(${i})">保存回報</button></div>
+    ${r.verdict?`<div class="note">對照檢討：原卦${r.hex}變${r.changed}，結果「${r.verdict}」。${r.verdict==='應驗'?'卦象走向與結果相符，可記下當時體用/用神狀態供日後參考。':r.verdict==='部分應驗'?'部分相符，回想哪一段（過程互卦或結果變卦）較準，修正日後判讀權重。':'未應驗，檢討起卦時心念是否專一、類別與用神是否取對、應期是否未到。'}</div>`:''}
+  </div>`).join(''):'<p class="note">尚無紀錄。</p>';
+}
+window.saveVerdict=i=>{const a=loadRecords();a[i].verdict=$('verdict'+i).value;
+  localStorage.setItem('iching-records',JSON.stringify(a));renderRecords();};
+renderRecords();
+</script>
+</body>
+</html>
